@@ -4,8 +4,6 @@ use rustc_hash::FxHashMap as HashMap;
 use std::cmp;
 use std::fs;
 
-const NUM_ROWS: u32 = 5;
-const NUM_COLS: u32 = 5437;
 pub struct Sketch {
     pub num_rows: u32,
     pub num_cols: u32,
@@ -19,6 +17,12 @@ impl Sketch {
             num_cols,
             buckets: vec![0; (num_rows * num_cols) as usize],
         }
+    }
+
+    pub fn create_with_bounds(error_rate: f32, confidence: f32) -> Self {
+        let num_cols = (std::f32::consts::E / error_rate).ceil();
+        let num_rows = (1.0 / 1.0 - confidence).ln().ceil();
+        Self::create(num_rows as u32, num_cols as u32)
     }
 
     pub fn add_word(&mut self, word: String) {
@@ -117,7 +121,7 @@ fn main() {
     let all_exact_counts = count_words(all_words.clone());
 
     println!("Computing sketched count");
-    let mut sketch = Sketch::create(NUM_ROWS, NUM_COLS);
+    let mut sketch = Sketch::create_with_bounds(0.0005, 0.99);
     for word in all_words {
         sketch.add_word(word);
     }
