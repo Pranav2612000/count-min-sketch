@@ -16,6 +16,19 @@ impl Sketch {
             buckets: vec![0; (num_rows * num_cols) as usize],
         }
     }
+
+    pub fn add_word(&mut self, word: String) {
+        for row_idx in 0..self.num_rows {
+            let hashed_value = hash_word(word.clone(), row_idx);
+            let col_idx = hashed_value % self.num_cols as u64;
+            let idx = self.get_flat_idx(row_idx, col_idx as u32);
+            self.buckets[idx] = self.buckets[idx] + 1;
+        }
+    }
+
+    fn get_flat_idx(&self, row_idx: u32, col_idx: u32) -> usize {
+        (row_idx * self.num_cols + col_idx) as usize
+    }
 }
 
 fn hash_word(word: String, seed: u32) -> u64 {
@@ -111,6 +124,18 @@ mod sketch_test {
         assert_eq!(
             sketch.buckets,
             vec![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        );
+    }
+
+    #[test]
+    fn test_add_word() {
+        let mut sketch = Sketch::create(3, 5);
+        sketch.add_word("universe".to_string());
+        assert_eq!(sketch.num_rows, 3);
+        assert_eq!(sketch.num_cols, 5);
+        assert_eq!(
+            sketch.buckets,
+            vec![1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
         );
     }
 }
