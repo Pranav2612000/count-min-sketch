@@ -2,6 +2,22 @@ use regex::Regex;
 use std::collections::HashMap;
 use std::fs;
 
+pub struct Sketch {
+    pub num_rows: u32,
+    pub num_cols: u32,
+    pub buckets: Vec<u32>,
+}
+
+impl Sketch {
+    pub fn create(num_rows: u32, num_cols: u32) -> Self {
+        Self {
+            num_rows,
+            num_cols,
+            buckets: vec![0; (num_rows * num_cols) as usize],
+        }
+    }
+}
+
 fn to_words(txt: String) -> Vec<String> {
     let mut words = vec![];
     let lines = txt
@@ -65,6 +81,22 @@ fn main() {
 
     let contents = fs::read_to_string(file_path).expect("Should be able to read file");
     println!("exact counts: {:?}", count_words(to_words(contents)));
+}
+
+#[cfg(test)]
+mod sketch_test {
+    use crate::Sketch;
+
+    #[test]
+    fn test_create() {
+        let sketch = Sketch::create(3, 5);
+        assert_eq!(sketch.num_rows, 3);
+        assert_eq!(sketch.num_cols, 5);
+        assert_eq!(
+            sketch.buckets,
+            vec![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        );
+    }
 }
 
 #[cfg(test)]
