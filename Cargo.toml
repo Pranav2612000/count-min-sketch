@@ -6,3 +6,5 @@ edition = "2024"
 [dependencies]
 regex = "1.12.2"
 xxhash-rust = { version="0.8.15", features=["xxh3"] }
+rustc-hash = "2.1.1"
+rayon = "1.11.0"

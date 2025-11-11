@@ -1,6 +1,7 @@
+use rayon::prelude::*;
 use regex::Regex;
+use rustc_hash::FxHashMap as HashMap;
 use std::cmp;
-use std::collections::HashMap;
 use std::fs;
 
 pub struct Sketch {
@@ -49,31 +50,29 @@ fn hash_word(word: String, seed: u32) -> u64 {
 }
 
 fn to_words(txt: String) -> Vec<String> {
-    let mut words = vec![];
-    let lines = txt
-        .split("\n")
-        .map(|w| w.to_string())
-        .collect::<Vec<String>>();
-
-    for line in lines {
-        for word in line.split(" ") {
-            words.push(stem(word.trim().to_string()));
-        }
-    }
-
-    return words;
+    txt.par_lines()
+        .flat_map(|line| line.split(' ').map(stem).collect::<Vec<_>>())
+        .collect()
 }
 
 fn count_words(words: Vec<String>) -> HashMap<String, u32> {
-    let mut word_count = HashMap::new();
-    for word in words {
-        word_count.entry(word).and_modify(|c| *c += 1).or_insert(1);
-    }
+    let word_count = words
+        .into_par_iter()
+        .fold(HashMap::default, |mut map, word| {
+            *map.entry(word).or_insert(0) += 1;
+            map
+        })
+        .reduce(HashMap::default, |mut a, b| {
+            for (word, count) in b {
+                *a.entry(word).or_insert(0) += count;
+            }
+            a
+        });
 
     word_count
 }
 
-fn stem(word: String) -> String {
+fn stem(word: &str) -> String {
     // Convert word to lowercase
     let word = word.to_lowercase();
 
@@ -106,11 +105,26 @@ fn stem(word: String) -> String {
 }
 
 fn main() {
-    let file_path = "./wodehouse.txt";
+    let file_path = "./wodehouse-full.txt";
     println!("Reading the file {}", file_path);
 
     let contents = fs::read_to_string(file_path).expect("Should be able to read file");
-    println!("exact counts: {:?}", count_words(to_words(contents)));
+    println!("Converting file to words");
+    let all_words = to_words(contents);
+    println!("Computing exact counts");
+    let all_exact_counts = count_words(all_words);
+
+    let words_to_test = ["beetle"];
+    println!("Word\t\tExact Count");
+    for word in words_to_test {
+        println!(
+            "{}\t\t{}",
+            word,
+            all_exact_counts
+                .get(word)
+                .expect("should find word in all counts")
+        );
+    }
 }
 
 #[cfg(test)]
@@ -169,21 +183,21 @@ mod stem_test {
     use crate::stem;
     #[test]
     fn stem_word_with_numbers() {
-        let word = "hello123".to_string();
+        let word = "hello123";
         let stemmed_word = stem(word);
         assert_eq!(stemmed_word, "hello");
     }
 
     #[test]
     fn stem_word_with_spaces() {
-        let word = "hel l  o".to_string();
+        let word = "hel l  o";
         let stemmed_word = stem(word);
         assert_eq!(stemmed_word, "hello");
     }
 
     #[test]
     fn stem_word_ending_with_and() {
-        let word = "walking".to_string();
+        let word = "walking";
         let stemmed_word = stem(word);
         assert_eq!(stemmed_word, "walk");
     }
