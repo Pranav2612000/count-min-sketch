@@ -1,3 +1,4 @@
+use regex::Regex;
 use std::collections::HashMap;
 use std::fs;
 
@@ -10,7 +11,7 @@ fn to_words(txt: String) -> Vec<String> {
 
     for line in lines {
         for word in line.split(" ") {
-            words.push(word.trim().to_lowercase());
+            words.push(stem(word.trim().to_string()));
         }
     }
 
@@ -26,10 +27,67 @@ fn count_words(words: Vec<String>) -> HashMap<String, u32> {
     word_count
 }
 
+fn stem(word: String) -> String {
+    // Convert word to lowercase
+    let word = word.to_lowercase();
+
+    // Remove non-alpha characters
+    let re = Regex::new(r"[^a-z]").expect("should be a valid regex");
+    let word = re.replace_all(word.as_str(), "");
+
+    // Extract root word from common english words
+    let mut word = word.to_string();
+    if word.ends_with("ing") && word.len() > 4 {
+        word = (&word[..word.len() - 3]).to_string();
+    }
+    if word.ends_with("ed") && word.len() > 3 {
+        word = (&word[..word.len() - 2]).to_string();
+    }
+    if word.ends_with("s") && word.len() > 3 && !word.ends_with("ss") {
+        word = (&word[..word.len() - 1]).to_string();
+    }
+    if word.ends_with("ly") && word.len() > 3 {
+        word = (&word[..word.len() - 2]).to_string();
+    }
+    if word.ends_with("er") && word.len() > 4 {
+        word = (&word[..word.len() - 2]).to_string();
+    }
+    if word.ends_with("est") && word.len() > 4 {
+        word = (&word[..word.len() - 3]).to_string();
+    }
+
+    word
+}
+
 fn main() {
     let file_path = "./wodehouse.txt";
     println!("Reading the file {}", file_path);
 
     let contents = fs::read_to_string(file_path).expect("Should be able to read file");
     println!("exact counts: {:?}", count_words(to_words(contents)));
+}
+
+#[cfg(test)]
+mod stem_test {
+    use crate::stem;
+    #[test]
+    fn stem_word_with_numbers() {
+        let word = "hello123".to_string();
+        let stemmed_word = stem(word);
+        assert_eq!(stemmed_word, "hello");
+    }
+
+    #[test]
+    fn stem_word_with_spaces() {
+        let word = "hel l  o".to_string();
+        let stemmed_word = stem(word);
+        assert_eq!(stemmed_word, "hello");
+    }
+
+    #[test]
+    fn stem_word_ending_with_and() {
+        let word = "walking".to_string();
+        let stemmed_word = stem(word);
+        assert_eq!(stemmed_word, "walk");
+    }
 }
