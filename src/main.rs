@@ -1,4 +1,5 @@
 use regex::Regex;
+use std::cmp;
 use std::collections::HashMap;
 use std::fs;
 
@@ -24,6 +25,18 @@ impl Sketch {
             let idx = self.get_flat_idx(row_idx, col_idx as u32);
             self.buckets[idx] = self.buckets[idx] + 1;
         }
+    }
+
+    pub fn check(&self, word: &str) -> u64 {
+        let mut count = u64::MAX;
+        for row_idx in 0..self.num_rows {
+            let hashed_value = hash_word(word.to_string(), row_idx);
+            let col_idx = hashed_value % self.num_cols as u64;
+            let idx = self.get_flat_idx(row_idx, col_idx as u32);
+            count = cmp::min(count, self.buckets[idx]);
+        }
+
+        count
     }
 
     fn get_flat_idx(&self, row_idx: u32, col_idx: u32) -> usize {
@@ -137,6 +150,17 @@ mod sketch_test {
             sketch.buckets,
             vec![1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
         );
+    }
+
+    #[test]
+    fn test_count_word() {
+        let sketch = Sketch {
+            num_rows: 3,
+            num_cols: 5,
+            buckets: vec![1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0],
+        };
+        let cnt = sketch.check("universe");
+        assert_eq!(cnt, 1);
     }
 }
 
