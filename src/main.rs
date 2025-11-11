@@ -21,7 +21,7 @@ impl Sketch {
 
     pub fn create_with_bounds(error_rate: f32, confidence: f32) -> Self {
         let num_cols = (std::f32::consts::E / error_rate).ceil();
-        let num_rows = (1.0 / 1.0 - confidence).ln().ceil();
+        let num_rows = (1.0 / (1.0 - confidence)).ln().ceil();
         Self::create(num_rows as u32, num_cols as u32)
     }
 
@@ -165,6 +165,14 @@ mod sketch_test {
             sketch.buckets,
             vec![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         );
+    }
+
+    #[test]
+    fn test_create_with_bounds() {
+        let sketch = Sketch::create_with_bounds(0.0005, 0.99);
+        assert_eq!(sketch.num_rows, 5);
+        assert_eq!(sketch.num_cols, 5437);
+        assert_eq!(sketch.buckets, vec![0; 5 * 5437]);
     }
 
     #[test]
