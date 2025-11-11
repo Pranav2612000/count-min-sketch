@@ -18,6 +18,10 @@ impl Sketch {
     }
 }
 
+fn hash_word(word: String, seed: u32) -> u64 {
+    xxhash_rust::xxh3::xxh3_64_with_seed(word.as_bytes(), seed as u64)
+}
+
 fn to_words(txt: String) -> Vec<String> {
     let mut words = vec![];
     let lines = txt
@@ -81,6 +85,18 @@ fn main() {
 
     let contents = fs::read_to_string(file_path).expect("Should be able to read file");
     println!("exact counts: {:?}", count_words(to_words(contents)));
+}
+
+#[cfg(test)]
+mod hashing {
+    use crate::hash_word;
+    #[test]
+    fn hash_word_simple() {
+        let seed = 42;
+        let word = "Hello Universe".to_string();
+        let hashed_value = hash_word(word, seed);
+        assert_eq!(hashed_value, 13106983935045430576);
+    }
 }
 
 #[cfg(test)]
