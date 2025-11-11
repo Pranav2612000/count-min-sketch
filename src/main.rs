@@ -4,6 +4,8 @@ use rustc_hash::FxHashMap as HashMap;
 use std::cmp;
 use std::fs;
 
+const NUM_ROWS: u32 = 5;
+const NUM_COLS: u32 = 5437;
 pub struct Sketch {
     pub num_rows: u32,
     pub num_cols: u32,
@@ -112,17 +114,24 @@ fn main() {
     println!("Converting file to words");
     let all_words = to_words(contents);
     println!("Computing exact counts");
-    let all_exact_counts = count_words(all_words);
+    let all_exact_counts = count_words(all_words.clone());
+
+    println!("Computing sketched count");
+    let mut sketch = Sketch::create(NUM_ROWS, NUM_COLS);
+    for word in all_words {
+        sketch.add_word(word);
+    }
 
     let words_to_test = ["beetle"];
-    println!("Word\t\tExact Count");
+    println!("Word\t\tExact Count\t\tSketched Count");
     for word in words_to_test {
         println!(
-            "{}\t\t{}",
+            "{}\t\t{}\t\t{}",
             word,
             all_exact_counts
                 .get(word)
-                .expect("should find word in all counts")
+                .expect("should find word in all counts"),
+            sketch.check(word)
         );
     }
 }
