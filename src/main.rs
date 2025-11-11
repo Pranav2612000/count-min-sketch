@@ -5,7 +5,7 @@ use std::fs;
 pub struct Sketch {
     pub num_rows: u32,
     pub num_cols: u32,
-    pub buckets: Vec<u32>,
+    pub buckets: Vec<u64>,
 }
 
 impl Sketch {
